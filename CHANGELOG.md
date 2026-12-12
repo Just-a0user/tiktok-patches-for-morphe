@@ -1,3 +1,16 @@
+# [0.15.0](https://github.com/Just-a0user/tiktok-patches-for-morphe/compare/v0.14.0...v0.15.0) (2026-12-12)
+
+
+### Features
+
+* softer video edges, and the tab underline as a dimmable element ([bf937f5](https://github.com/Just-a0user/tiktok-patches-for-morphe/commit/bf937f573b33c9a438d3576d2402f291338c5460))
+
+
+
+
+
+## 0.15.0
+
 # [0.14.0](https://github.com/Just-a0user/tiktok-patches-for-morphe/compare/v0.13.3...v0.14.0) (2026-11-23)
 
 
