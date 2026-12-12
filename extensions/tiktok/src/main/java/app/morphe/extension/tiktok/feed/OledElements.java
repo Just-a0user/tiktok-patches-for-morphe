@@ -40,6 +40,7 @@ public final class OledElements {
     private static final int KIND_NAV_ICON = 3;
     private static final int KIND_NAV_TEXT = 4;
     private static final int KIND_ANCHOR_TEXT = 5;
+    private static final int KIND_TAB_LINE = 6;
 
     private static final String[] TAB_STRIP = {"47.4.3:uwq"};
     private static final String[] BOTTOM_TABS = {"47.4.3:onp"};
@@ -85,6 +86,7 @@ public final class OledElements {
         add("tab_3", GROUP_TOP, "Tab 3", KIND_TAB, 2, null, false);
         add("tab_4", GROUP_TOP, "Tab 4", KIND_TAB, 3, null, false);
         add("tab_5", GROUP_TOP, "Tab 5", KIND_TAB, 4, null, false);
+        add("tab_line", GROUP_TOP, "Tab underline (the small line at the top)", KIND_TAB_LINE, 0, null, false);
         add("search", GROUP_TOP, "Search icon", KIND_IDS, 0, new String[]{"47.4.3:ljb"}, true);
         add("live", GROUP_TOP, "LIVE button", KIND_IDS, 0, new String[]{"47.4.3:k_d"}, false);
 
@@ -158,6 +160,8 @@ public final class OledElements {
                 return tab(activity, element.index);
             case KIND_ANCHOR_TEXT:
                 return anchorText(activity, element.index);
+            case KIND_TAB_LINE:
+                return tabLine(activity);
             default:
                 return navPart(activity, element);
         }
@@ -202,6 +206,51 @@ public final class OledElements {
             if (texts.size() > index) return Collections.<View>singletonList(texts.get(index));
         }
         return Collections.emptyList();
+    }
+
+    /**
+     * The small line under the selected tab. It has no id of its own and, with the tab names hidden,
+     * it stays on screen alone at the top, so it is found by what it is: a thin, short view with
+     * nothing inside it and no text, in the top quarter of the screen, near the tab strip. The strip
+     * is not required to be showing, since it is often the strip that was hidden.
+     */
+    private static List<View> tabLine(Activity activity) {
+        for (View strip : VideoOverlayHider.viewsNamed(activity, TAB_STRIP)) {
+            View scope = strip.getParent() instanceof View ? (View) strip.getParent() : strip;
+            for (int level = 0; level < 3 && scope != null; level++) {
+                List<View> found = new ArrayList<>();
+                collectLines(scope, found);
+                if (!found.isEmpty()) return found;
+                scope = scope.getParent() instanceof View ? (View) scope.getParent() : null;
+            }
+        }
+        return Collections.emptyList();
+    }
+
+    private static void collectLines(View view, List<View> into) {
+        if (isLine(view)) {
+            into.add(view);
+            return;
+        }
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) collectLines(group.getChildAt(i), into);
+        }
+    }
+
+    /** At most 6 dp tall, 8 to 100 dp wide, empty, not text, shown, and in the top quarter of the window. */
+    private static boolean isLine(View view) {
+        if (view instanceof TextView || !view.isShown()) return false;
+        if (view instanceof ViewGroup && ((ViewGroup) view).getChildCount() > 0) return false;
+        float density = view.getResources().getDisplayMetrics().density;
+        int width = view.getWidth();
+        int height = view.getHeight();
+        if (height <= 0 || height > Math.round(6 * density)) return false;
+        if (width < Math.round(8 * density) || width > Math.round(100 * density)) return false;
+        View root = view.getRootView();
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return root != null && root.getHeight() > 0 && at[1] < root.getHeight() / 4;
     }
 
     private static List<View> anchorText(Activity activity, int index) {

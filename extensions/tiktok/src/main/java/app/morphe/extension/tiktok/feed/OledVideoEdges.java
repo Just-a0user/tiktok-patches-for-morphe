@@ -83,13 +83,21 @@ final class OledVideoEdges {
         }
     }
 
-    /** From the edge inwards: the colour at its set strength fading to nothing, along the chosen curve. */
+    /**
+     * From the edge inwards: the colour at its set strength fading to nothing, along the chosen curve.
+     *
+     * <p>Many small steps, and for the smooth curve one that is flat at both ends (smootherstep): a
+     * straight fade has a visible corner where it ends, and a dozen steps over a few hundred pixels
+     * show as bands. Flat at both ends, the fade starts and ends without any line the eye can find.
+     */
     private static int[] ramp(int rgb, int strength, int shape) {
-        int steps = 12;
+        int steps = 64;
         int[] colors = new int[steps];
         for (int i = 0; i < steps; i++) {
             float t = i / (steps - 1f);
-            float keep = shape == 2 ? 1f : shape == 1 ? 1f - t * t * (3f - 2f * t) : 1f - t;
+            float keep = shape == 2 ? 1f
+                    : shape == 1 ? 1f - t * t * t * (t * (t * 6f - 15f) + 10f)
+                    : 1f - t;
             colors[i] = (Math.round(255f * strength / 100f * keep) << 24) | rgb;
         }
         return colors;
@@ -150,6 +158,9 @@ final class OledVideoEdges {
             int[] colors = ramp(rgb, strength, shape);
             topFade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, colors);
             bottomFade = new GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, colors);
+            // Dithered, so a long soft fade over dark pixels does not show steps of one level each.
+            topFade.setDither(true);
+            bottomFade.setDither(true);
             invalidateSelf();
         }
 
